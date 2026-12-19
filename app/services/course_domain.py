@@ -104,16 +104,20 @@ def find_course_by_code(code: Any) -> Course | None:
     ).first()
 
 
+def catalog_version_order():
+    return (
+        CourseCatalogVersion.effective_from_semester_id.desc().nullslast(),
+        CourseCatalogVersion.imported_at.desc(),
+        CourseCatalogVersion.id.desc(),
+    )
+
+
 def current_catalog_version(course: Course | int) -> CourseCatalogVersion | None:
     course_id = course if isinstance(course, int) else course.id
     return (
         CourseCatalogVersion.query
         .filter_by(course_id=course_id)
-        .order_by(
-            CourseCatalogVersion.effective_from_semester_id.desc().nullslast(),
-            CourseCatalogVersion.imported_at.desc(),
-            CourseCatalogVersion.id.desc(),
-        )
+        .order_by(*catalog_version_order())
         .first()
     )
 

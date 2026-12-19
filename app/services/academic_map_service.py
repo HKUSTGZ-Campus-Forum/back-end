@@ -5,10 +5,13 @@ from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 
+from sqlalchemy import func
+
+from app.extensions import db
 from app.models.academic_map import CurriculumProgram, CurriculumRequirementGroup, UserAcademicProfile, UserCourseRecord
 from app.models.course import Course
-from app.models.course_domain import CourseCatalogRequirement, UserCourseAttempt, UserCourseState
-from app.services.course_domain import best_completed_attempt, current_catalog_version, expression_missing_courses
+from app.models.course_domain import CourseCatalogRequirement, CourseCatalogVersion, UserCourseAttempt, UserCourseState
+from app.services.course_domain import best_completed_attempt, catalog_version_order, current_catalog_version, expression_missing_courses
 from app.services.academic_curriculum_evaluator import evaluate_requirement_program
 from app.utils.academic_map_import_text import clean_copied_status_text
 
@@ -869,20 +872,35 @@ def _load_prerequisite_data() -> dict:
 
 
 def _database_prerequisite_items() -> list[dict]:
-    items = []
-    requirements = CourseCatalogRequirement.query.filter_by(relation_type="prerequisite").all()
-    for requirement in requirements:
-        version = requirement.catalog_version
-        course = version.course if version else None
-        expression = requirement.expression_json
-        if not course or not isinstance(expression, dict) or not expression:
-            continue
-        items.append({
-            "course_code": course.normalized_code or _normalized_code(course.code),
-            "course_title": version.title or course.canonical_title or course.name,
-            "prerequisite_expression": expression,
-        })
-    return items
+    # Rank before joining rules: the current version may have dropped a prerequisite.
+    ranked = db.session.query(
+        CourseCatalogVersion.id,
+        func.row_number().over(
+            partition_by=CourseCatalogVersion.course_id,
+            order_by=catalog_version_order(),
+        ).label("version_rank"),
+    ).subquery()
+    rows = (
+        db.session.query(
+            Course.normalized_code, Course.code, CourseCatalogVersion.title,
+            Course.canonical_title, Course.name, CourseCatalogRequirement.expression_json,
+        )
+        .select_from(ranked)
+        .join(CourseCatalogVersion, CourseCatalogVersion.id == ranked.c.id)
+        .join(Course, Course.id == CourseCatalogVersion.course_id)
+        .join(CourseCatalogRequirement, CourseCatalogRequirement.catalog_version_id == ranked.c.id)
+        .filter(ranked.c.version_rank == 1, CourseCatalogRequirement.relation_type == "prerequisite")
+        .order_by(Course.id, CourseCatalogRequirement.id)
+    )
+    return [
+        {
+            "course_code": row.normalized_code or _normalized_code(row.code),
+            "course_title": row.title or row.canonical_title or row.name,
+            "prerequisite_expression": row.expression_json,
+        }
+        for row in rows
+        if isinstance(row.expression_json, dict) and row.expression_json
+    ]
 
 
 def _build_prerequisite_metrics(records: list[UserCourseRecord]) -> dict:
