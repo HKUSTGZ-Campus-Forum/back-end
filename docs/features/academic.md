@@ -14,6 +14,8 @@
 
 ## Academic progress
 
+The summary selects the current catalog version per course by effective semester, import time and ID before joining prerequisite rules. Keep the projection in one query so repeated SIS imports cannot multiply the number of queries or count historical rules.
+
 [Academic routes](../../app/routes/academic_map.py) manage profile, target majors, records/import and summary. [History parser](../../app/services/course_history_importer.py) parses pasted course history; [curriculum evaluator](../../app/services/academic_curriculum_evaluator.py) evaluates nested requirement trees and allocation; [summary service](../../app/services/academic_map_service.py) calculates the view. [Curriculum sync](../../app/services/academic_curriculum_sync.py) imports program/cohort rules. Preserve zero-credit courses, repeated attempts, source constraints and completed/in-progress distinctions; a title match is not sufficient evidence for a grade or requirement completion.
 
 ## Scheduler cart, plans and popularity
