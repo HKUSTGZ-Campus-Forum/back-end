@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import event
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.compiler import compiles
 
@@ -18,7 +19,7 @@ from app.models.course_domain import (
 )
 from app.models.user import User
 from app.models.user_role import UserRole
-from app.services.academic_map_service import build_academic_map_summary
+from app.services.academic_map_service import _database_prerequisite_items, build_academic_map_summary
 from app.services.course_domain import derive_user_course_state, grade_points_for_letter
 
 
@@ -842,3 +843,43 @@ def test_requirement_matrix_falls_back_to_imported_units_when_catalog_is_missing
     assert row["current"]["counted_credits"] == 3
     assert cell["credits"] == 3
     assert cell["credit_source"] == "catalog"
+
+
+def test_prerequisites_rank_all_versions_before_joining_rules_in_one_query(app):
+    def add_rule(version, code):
+        db.session.add(CourseCatalogRequirement(
+            catalog_version_id=version.id,
+            relation_type="prerequisite",
+            expression_json={"course_code": code},
+            source="test",
+        ))
+
+    # Newer imports for older semesters must not override the effective version.
+    _, current, _ = add_domain_course("COMP3000", "Current title", semester_id="2630")
+    add_rule(current, "COMP2000")
+    for semester in range(2500, 2520):
+        _, old, _ = add_domain_course("COMP3000", "Old title", semester_id=str(semester))
+        add_rule(old, "COMP1000")
+    _, retired, _ = add_domain_course("COMP4000", semester_id="2530")
+    add_rule(retired, "COMP3000")
+    add_domain_course("COMP4000", semester_id="2630")  # No longer has a prerequisite.
+    db.session.commit()
+    db.session.remove()
+
+    statements = []
+
+    def record_sql(conn, cursor, statement, parameters, context, executemany):
+        statements.append(statement)
+
+    event.listen(db.engine, "before_cursor_execute", record_sql)
+    try:
+        items = _database_prerequisite_items()
+    finally:
+        event.remove(db.engine, "before_cursor_execute", record_sql)
+
+    assert len(statements) == 1
+    assert items == [{
+        "course_code": "COMP3000",
+        "course_title": "Current title",
+        "prerequisite_expression": {"course_code": "COMP2000"},
+    }]
