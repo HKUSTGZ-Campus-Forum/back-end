@@ -31,3 +31,7 @@ The summary selects the current catalog version per course by effective semester
 Change DTOs alongside serializers and frontend types/composables. Trace any import through canonical course matching, domain sync, reviewed control totals and duplicate reconciliation. Preserve Alembic history and seek the required environment-specific production data approval; old approval statements do not transfer to a new task.
 
 Tests cover [relationships](../../tests/test_course_relationships.py), [domain services](../../tests/test_course_domain_services.py), [curriculum evaluator](../../tests/test_academic_curriculum_evaluator.py), [academic routes](../../tests/test_academic_map_routes.py), [scheduler routes](../../tests/test_scheduler_routes.py), [policy](../../tests/test_scheduler_policy.py), [popularity](../../tests/test_scheduler_popularity.py), [saved plans](../../tests/test_scheduler_plan_routes.py), [SISN](../../tests/test_sisn_automation.py) and the relevant import scripts. Calendar export is frontend-only and has no new Flask endpoint.
+
+### Spring 2026–27 / 2026–27 春季
+
+[Term 2630](../spring-2630.md) stores SISN offering snapshots separately from catalog rules. In detail and cart responses, optional `selection_policy.required_main_bundles[layer][bundle]` references the lecture bundle in layer 0. Both solvers and plan validation enforce these dependencies. 实验班须匹配指定的讲课班，独立层不受影响。

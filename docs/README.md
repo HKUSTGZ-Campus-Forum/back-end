@@ -26,3 +26,5 @@ For every notable modification, update this documentation with the code accordin
 For agents coordinating the enclosing multi-repository workspace, [workspace entry-point templates](workspace-entry-points.md) version the root routing instructions. These are templates, not an additional backend instruction hierarchy.
 
 For new substantial work, use [the plan guide](plans/README.md).
+
+See [Spring 2026–27 timetable import / 春季排课导入](spring-2630.md) for the 2630 migration scope and rollback.
