@@ -1,9 +1,9 @@
 {
-  "backend_sha": "6372d47ffa360f1a2db5c776db334eb39c377068",
+  "backend_sha": "78c543308dd8798839b50a1a85cc18be6027b21b",
   "database_change": {
-    "approval_reference": null,
-    "approved": false
+    "approval_reference": "2026-12-25 explicit operator approval for 2630: https://github.com/HKUSTGZ-Campus-Forum/back-end/blob/78c543308dd8798839b50a1a85cc18be6027b21b/docs/spring-2630.md",
+    "approved": true
   },
-  "frontend_sha": "e9e3255a15bc1cb0a743f39ea29f5f34dcd43102",
+  "frontend_sha": "24b049dc680bcc7009ca4251723f0e4bcee519ef",
   "schema_version": 1
 }
