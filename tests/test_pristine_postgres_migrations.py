@@ -5,7 +5,7 @@ from sqlalchemy import create_engine, inspect, text
 
 
 DATABASE_URL_ENV = "PRISTINE_POSTGRES_DATABASE_URL"
-EXPECTED_HEADS = {"20260908_profile_sync"}
+EXPECTED_HEADS = {"20261225_spring_2630"}
 
 
 @pytest.fixture(scope="module")

@@ -33,6 +33,7 @@ RULE_SOURCE_PRIORITY = {
     "legacy_course_row": 100,
     # Offering snapshots are intentionally not authoritative for catalog rules.
     "sisn": 10,
+    "sisn_offering": 10,
     "scheduler_offerings": 10,
 }
 COURSE_CODE_RE = re.compile(r"\b([A-Za-z]{4})\s*([0-9]{4}[A-Za-z]?)\b")
