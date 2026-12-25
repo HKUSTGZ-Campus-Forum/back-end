@@ -2,7 +2,7 @@ import re
 from decimal import Decimal
 from typing import Any, Iterable
 
-from sqlalchemy import func
+from sqlalchemy import case, func
 
 from app.models.course import Course
 from app.models.course_domain import (
@@ -106,6 +106,8 @@ def find_course_by_code(code: Any) -> Course | None:
 
 def catalog_version_order():
     return (
+        # Term snapshots must not displace the catalog or its prerequisite edges.
+        case((CourseCatalogVersion.source == "sisn_offering", 1), else_=0),
         CourseCatalogVersion.effective_from_semester_id.desc().nullslast(),
         CourseCatalogVersion.imported_at.desc(),
         CourseCatalogVersion.id.desc(),

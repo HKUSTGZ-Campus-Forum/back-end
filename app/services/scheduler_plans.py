@@ -259,6 +259,18 @@ def _resolve_plan_courses(semester_id: Any, course_payloads: Any) -> list[dict]:
                 selected_module_codes.add(module_code)
             selected_sections.extend(sections)
 
+        if policy.get("required_main_bundles"):
+            required_layers = {group["layers"][0] for group in policy["groups"]}
+            if seen_layers != required_layers or any(
+                (0, main) not in seen_selection_keys
+                for layer, bundle in seen_selection_keys
+                if (main := policy["required_main_bundles"].get(str(layer), {}).get(str(bundle))) is not None
+            ):
+                raise PlanValidationError(
+                    f"{normalized_code} requires a matching lecture and lab",
+                    "invalid_section_pair",
+                )
+
         if is_modular:
             for group in policy["groups"]:
                 selected_count = len(selected_module_codes.intersection(group["module_codes"]))

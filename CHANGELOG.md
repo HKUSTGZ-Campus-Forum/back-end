@@ -7,6 +7,8 @@ Notable behavior and engineering changes belong here with their implementation. 
 
 ## Unreleased
 
+- Import the reviewed Spring 2026–27 timetable and enforce associated labs in saved plans. See [2630](docs/spring-2630.md).
+
 - Academic progress reads prerequisite rules for each course’s current catalog version in one query, preventing historical imports from inflating counts and timing out the summary.
 
 - Restrict creation, editing and deletion of `platform-announcement` posts to administrators, using existing post/tag tables without a schema or data migration.

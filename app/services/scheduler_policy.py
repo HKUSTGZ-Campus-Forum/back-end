@@ -106,8 +106,19 @@ def course_selection_policy(course_code: str, sections: Iterable[Any]) -> dict[s
         }
 
     layers = sorted({int(_value(section, "layer", 0)) for section in section_list})
+    # Paired lab alternatives occupy a separate layer. Their associated
+    # class identifies the required layer-zero lecture. 9999 is open choice.
+    required_main = {}
+    for section in section_list:
+        layer = _value(section, "layer", 0)
+        associated = _value(section, "associated_class")
+        offering = _value(section, "offering")
+        if (layer and associated not in (None, 0, 9999)
+                and _value(offering, "source") == "sisn_offering"):
+            required_main.setdefault(str(layer), {})[str(_value(section, "bundle"))] = associated
     return {
         "kind": "layer",
+        **({"required_main_bundles": required_main} if required_main else {}),
         "groups": [
             {
                 "id": f"layer-{layer}",

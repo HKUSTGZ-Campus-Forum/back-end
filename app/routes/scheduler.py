@@ -51,6 +51,7 @@ SEMESTER_META = {
     '2510': {'name': '2025-26 Fall', 'name_zh': '25-26秋'},
     '2530': {'name': '2025-26 Spring', 'name_zh': '25-26春'},
     '2540': {'name': '2025-26 Summer', 'name_zh': '25-26夏'},
+    '2630': {'name': '2026-27 Spring', 'name_zh': '26-27春'},
     '2610': {'name': '2026-27 Fall', 'name_zh': '26-27秋'},
 }
 
@@ -166,7 +167,9 @@ def _course_credit(course):
     return course.credits
 
 
-def _course_credit_fields(course):
+def _course_credit_fields(course, offering=None):
+    if offering is not None and offering.source == "sisn_offering":
+        return course_credit_policy(course.subject, offering.credits_snapshot)
     return course_credit_policy(course.subject, _course_credit(course))
 
 
@@ -351,6 +354,7 @@ def search_courses():
             Course.canonical_title.ilike(like),
         ))
 
+    offerings = {}
     if semester:
         course_ids = [
             course_id for (course_id,) in (
@@ -371,15 +375,23 @@ def search_courses():
     total = q.count()
     items = q.order_by(Course.code).offset((page - 1) * page_size).limit(page_size).all()
 
+    if semester and items:
+        offerings = {
+            item.course_id: item for item in CourseOffering.query.filter(
+                CourseOffering.semester_id == semester,
+                CourseOffering.course_id.in_([course.id for course in items]),
+                CourseOffering.source == 'sisn_offering',
+            )
+        }
     return jsonify({
         'total': total,
         'page': page,
         'page_size': page_size,
         'items': [{
             'course_code': c.code,
-            'course_title': _course_title(c),
+            'course_title': offerings[c.id].title_snapshot if c.id in offerings else _course_title(c),
             'subject': c.subject,
-            **_course_credit_fields(c),
+            **_course_credit_fields(c, offerings.get(c.id)),
         } for c in items],
     })
 
@@ -428,7 +440,10 @@ def get_course_detail(code):
         domain_sections.extend(_domain_sections_for_offering(offering))
 
     if domain_sections:
-        source_metadata = _course_source_metadata(course)
+        selected = domain_offerings[0] if semester else None
+        term_version = (selected.catalog_version if selected and selected.source == 'sisn_offering' else None)
+        version = term_version or current_catalog_version(course)
+        source_metadata = (version.source_metadata if version else None) or {}
         section_data = []
         for s in domain_sections:
             meetings = _meetings_for_section(s.id)
@@ -460,12 +475,12 @@ def get_course_detail(code):
 
         return jsonify({
             'course_code': course.code,
-            'course_title': _course_title(course),
-            'course_title_abbr': _course_title_abbr(course),
+            'course_title': term_version.title if term_version else _course_title(course),
+            'course_title_abbr': term_version.title_abbr if term_version else _course_title_abbr(course),
             'subject': course.subject,
-            **_course_credit_fields(course),
+            **_course_credit_fields(course, selected),
             'catalog_number': course.catalog_number,
-            'course_desc': (current_catalog_version(course).description if current_catalog_version(course) else None) or course.description,
+            'course_desc': (version.description if version else None) or course.description,
             'pre_requirement': _course_requirement(course, "pre_requirement"),
             'co_requirement': _course_requirement(course, "co_requirement"),
             'exclusion': _course_requirement(course, "exclusion"),
@@ -649,9 +664,9 @@ def _serialize_domain_cart_item(cart_item):
 
     return {
         'course_code': course.code,
-        'course_title': _course_title(course),
+        'course_title': offering.title_snapshot if offering.source == 'sisn_offering' else _course_title(course),
         'subject': course.subject,
-        **_course_credit_fields(course),
+        **_course_credit_fields(course, offering),
         'pg_course': _course_flag(course, "pg_course"),
         'klms_course': _course_flag(course, "klms_course"),
         'enabled': cart_item.enabled,
